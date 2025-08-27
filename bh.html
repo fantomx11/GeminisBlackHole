@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2D Black Hole Simulator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap');
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+            background-color: #0d0d0d;
+        }
+        .container {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+        canvas {
+            background: #000;
+            cursor: crosshair;
+            border-radius: 1rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1), 0 1px 3px rgba(0, 0, 0, 0.08);
+            border: 2px solid #2d2d2d;
+        }
+        .info-box {
+            position: absolute;
+            top: 2rem;
+            left: 2rem;
+            background-color: rgba(30, 30, 30, 0.8);
+            backdrop-filter: blur(5px);
+            padding: 1.5rem;
+            border-radius: 1rem;
+            color: #e0e0e0;
+            font-size: 0.875rem;
+            max-width: 300px;
+            border: 1px solid #444;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1), 0 1px 3px rgba(0, 0, 0, 0.08);
+            transition: opacity 0.3s ease-in-out;
+        }
+        .info-box.hidden {
+            display: none;
+        }
+        .info-box h1 {
+            font-size: 1.25rem;
+            font-weight: bold;
+            color: #ffffff;
+            margin-bottom: 0.5rem;
+        }
+        .info-box p {
+            margin-bottom: 0.5rem;
+            line-height: 1.5;
+        }
+        .message-box {
+            position: absolute;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: rgba(30, 30, 30, 0.8);
+            backdrop-filter: blur(5px);
+            padding: 1rem 2rem;
+            border-radius: 1rem;
+            color: #e0e0e0;
+            font-size: 1rem;
+            transition: opacity 0.5s ease-in-out;
+            opacity: 0;
+            pointer-events: none;
+            border: 1px solid #444;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1), 0 1px 3px rgba(0, 0, 0, 0.08);
+        }
+        .message-box.show {
+            opacity: 1;
+        }
+        .zoom-box {
+            position: absolute;
+            bottom: 2rem;
+            right: 2rem;
+            background-color: rgba(30, 30, 30, 0.8);
+            backdrop-filter: blur(5px);
+            padding: 0.75rem 1.25rem;
+            border-radius: 0.75rem;
+            color: #e0e0e0;
+            font-size: 0.875rem;
+            border: 1px solid #444;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1), 0 1px 3px rgba(0, 0, 0, 0.08);
+        }
+        .toggle-btn {
+            position: absolute;
+            top: 2rem;
+            right: 2rem;
+            padding: 0.75rem 1.25rem;
+            background-color: rgba(30, 30, 30, 0.8);
+            backdrop-filter: blur(5px);
+            color: #e0e0e0;
+            border: 1px solid #444;
+            border-radius: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+            font-weight: bold;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1), 0 1px 3px rgba(0, 0, 0, 0.08);
+        }
+        .toggle-btn:hover {
+            background-color: rgba(50, 50, 50, 0.9);
+            border-color: #666;
+            transform: translateY(-2px);
+        }
+        .controls-box {
+            position: absolute;
+            top: 2rem;
+            right: 2rem;
+            background-color: rgba(30, 30, 30, 0.8);
+            backdrop-filter: blur(5px);
+            padding: 1.5rem;
+            border-radius: 1rem;
+            color: #e0e0e0;
+            font-size: 0.875rem;
+            max-width: 300px;
+            border: 1px solid #444;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1), 0 1px 3px rgba(0, 0, 0, 0.08);
+        }
+        .controls-box h2 {
+            font-size: 1.125rem;
+            font-weight: bold;
+            color: #ffffff;
+            margin-bottom: 1rem;
+        }
+        .controls-box label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: bold;
+        }
+        .controls-box input {
+            width: 100%;
+            padding: 0.5rem;
+            border-radius: 0.5rem;
+            border: 1px solid #444;
+            background-color: #2d2d2d;
+            color: #e0e0e0;
+            margin-bottom: 1rem;
+        }
+        .controls-box button {
+            width: 100%;
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            background-color: #4a4a4a;
+            color: white;
+            font-weight: bold;
+            transition: background-color 0.2s ease-in-out;
+        }
+        .controls-box button:hover {
+            background-color: #6a6a6a;
+        }
+        .particle-count-box {
+            position: absolute;
+            top: 2rem;
+            left: 2rem;
+            background-color: rgba(30, 30, 30, 0.8);
+            backdrop-filter: blur(5px);
+            padding: 0.75rem 1.25rem;
+            border-radius: 0.75rem;
+            color: #e0e0e0;
+            font-size: 0.875rem;
+            border: 1px solid #444;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1), 0 1px 3px rgba(0, 0, 0, 0.08);
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-100">
+
+    <div class="container">
+        <div id="infoBox" class="info-box hidden">
+            <h1>Black Hole Simulator</h1>
+            <p><strong>Instructions:</strong></p>
+            <p>Click and hold to set the initial position of a group of particles.</p>
+            <p>Drag your mouse to control the speed and direction of the particles.</p>
+            <p>Release the mouse button to launch the particles into the simulation.</p>
+            <p>Particles will **disappear** if they are absorbed by the black hole, **split** if they get too close, or if they **merge** with other particles. Otherwise, they will now **bounce off** of each other.</p>
+            <p>Right-click while dragging to **cancel the launch**.</p>
+            <p>Right-click when **not** dragging to clear all particles.</p>
+            <p>Use the **mouse wheel** to zoom in and out.</p>
+        </div>
+        <button id="toggleBtn" class="toggle-btn">Show Instructions</button>
+
+        <div id="controlsBox" class="controls-box hidden">
+            <h2>Simulation Controls</h2>
+            <label for="particleCount">Particle Count</label>
+            <input type="number" id="particleCount" value="500" min="1" max="2000">
+            <label for="particleMass">Particle Mass</label>
+            <input type="number" id="particleMass" value="1" min="0.1" step="0.1">
+            <button id="applyBtn">Apply</button>
+        </div>
+        <button id="controlBtn" class="toggle-btn" style="right: 15rem;">Controls</button>
+
+        <canvas id="simulatorCanvas"></canvas>
+        <div id="messageBox" class="message-box"></div>
+        <div id="zoomBox" class="zoom-box">Zoom: 1.00x</div>
+        <div id="particleCountBox" class="particle-count-box">Particles: 0</div>
+    </div>
+
+    <script>
+        // --- Core Classes ---
+        class Vector {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+            }
+            add(v) {
+                return new Vector(this.x + v.x, this.y + v.y);
+            }
+            sub(v) {
+                return new Vector(this.x - v.x, this.y - v.y);
+            }
+            mult(n) {
+                return new Vector(this.x * n, this.y * n);
+            }
+            div(n) {
+                return new Vector(this.x / n, this.y / n);
+            }
+            normalize() {
+                const mag = this.mag();
+                if (mag !== 0) {
+                    return this.div(mag);
+                }
+                return new Vector(0, 0);
+            }
+            mag() {
+                return Math.sqrt(this.x * this.x + this.y * this.y);
+            }
+            dot(v) {
+                return this.x * v.x + this.y * v.y;
+            }
+        }
+
+        class Particle {
+            constructor(x, y, vx, vy, mass = 1) {
+                this.position = new Vector(x, y);
+                this.velocity = new Vector(vx, vy);
+                this.mass = mass;
+                this.radius = Math.sqrt(this.mass);
+                this.color = `hsl(${Math.random() * 360}, 100%, 70%)`;
+            }
+
+            // Applies a force to the particle, updating its velocity.
+            applyForce(force) {
+                // F = ma -> a = F/m
+                let acceleration = force.div(this.mass);
+                this.velocity = this.velocity.add(acceleration);
+            }
+
+            // Updates the particle's position based on its velocity.
+            update() {
+                this.position = this.position.add(this.velocity);
+            }
+
+            // Draws the particle on the canvas.
+            draw(ctx) {
+                ctx.beginPath();
+                ctx.arc(this.position.x, this.position.y, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.globalAlpha = 1.0;
+                ctx.fill();
+            }
+        }
+
+        class BlackHole {
+            constructor(x, y, mass) {
+                this.position = new Vector(x, y);
+                this.mass = mass;
+                this.radius = 20;
+            }
+
+            // Calculates the gravitational force on a given particle.
+            attract(particle) {
+                const force = this.position.sub(particle.position);
+                const distance = force.mag();
+                const G = 0.5; // Gravitational constant
+                const minDistance = this.radius * 2; // Prevent division by zero
+
+                if (distance < minDistance) {
+                    return null; // Particle is too close, absorb it.
+                }
+
+                // F = G * m1 * m2 / r^2
+                const strength = (G * this.mass * particle.mass) / (distance * distance);
+                return force.normalize().mult(strength);
+            }
+
+            // Draws the black hole on the canvas.
+            draw(ctx) {
+                // Draw a core black circle
+                ctx.beginPath();
+                ctx.arc(this.position.x, this.position.y, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = '#000000';
+                ctx.shadowBlur = 40;
+                ctx.shadowColor = 'rgba(255, 255, 255, 0.4)';
+                ctx.fill();
+
+                // Draw an event horizon ring
+                ctx.beginPath();
+                ctx.arc(this.position.x, this.position.y, this.radius * 1.5, 0, Math.PI * 2);
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                ctx.shadowBlur = 0; // Reset shadow for other drawings
+            }
+        }
+
+        // --- Simulation Setup ---
+        const canvas = document.getElementById('simulatorCanvas');
+        const ctx = canvas.getContext('2d');
+        const messageBox = document.getElementById('messageBox');
+        const infoBox = document.getElementById('infoBox');
+        const toggleBtn = document.getElementById('toggleBtn');
+        const controlsBox = document.getElementById('controlsBox');
+        const controlBtn = document.getElementById('controlBtn');
+        const zoomBox = document.getElementById('zoomBox');
+        const particleCountInput = document.getElementById('particleCount');
+        const particleMassInput = document.getElementById('particleMass');
+        const applyBtn = document.getElementById('applyBtn');
+        const particleCountBox = document.getElementById('particleCountBox');
+
+        let particles = [];
+        let blackHole;
+        let PARTICLE_COUNT = 500;
+        let PARTICLE_MASS = 1;
+        const RELEASE_FACTOR = 0.05;
+        const G_PARTICLE = 0.01;
+        const TIDAL_BREAKUP_FACTOR = 0.001;
+        const ELASTICITY = 0.5;
+        const OFF_SCREEN_BOUNDARY = 2000;
+        const TIDAL_SHEDDING_MASS = 1;
+        const FRAGMENT_MOMENTUM_FACTOR = 0.2;
+        const TINY_PARTICLE_ABSORPTION_DISTANCE = 1.5;
+
+        // Mouse interaction state
+        let isDragging = false;
+        let startPos = { x: 0, y: 0 };
+        let endPos = { x: 0, y: 0 };
+
+        let zoomLevel = 1.0;
+        const zoomSpeed = 0.1;
+        const minZoom = 0.1;
+        const maxZoom = 5.0;
+
+        // Handle canvas resizing
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+
+        // Initialize the simulation
+        function init() {
+            blackHole = new BlackHole(0, 0, 5000);
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+            setupMouseEvents();
+            animate();
+        }
+
+        // --- Mouse Interaction ---
+        function showMessage(text) {
+            messageBox.textContent = text;
+            messageBox.classList.add('show');
+            setTimeout(() => {
+                messageBox.classList.remove('show');
+            }, 2000);
+        }
+
+        function unscaleMouse(x, y) {
+            const rect = canvas.getBoundingClientRect();
+            return new Vector((x - rect.left - canvas.width / 2) / zoomLevel, (y - rect.top - canvas.height / 2) / zoomLevel);
+        }
+
+        function setupMouseEvents() {
+            canvas.addEventListener('mousedown', (e) => {
+                if (e.button === 0) {
+                    isDragging = true;
+                    startPos = { x: e.clientX, y: e.clientY };
+                    endPos = { x: e.clientX, y: e.clientY };
+                }
+            });
+
+            canvas.addEventListener('mousemove', (e) => {
+                if (isDragging) {
+                    endPos = { x: e.clientX, y: e.clientY };
+                }
+            });
+
+            canvas.addEventListener('mouseup', (e) => {
+                if (e.button === 0 && isDragging) {
+                    isDragging = false;
+                    const unscaledStart = unscaleMouse(startPos.x, startPos.y);
+                    const unscaledEnd = unscaleMouse(endPos.x, endPos.y);
+                    const launchVector = new Vector((unscaledEnd.x - unscaledStart.x) * RELEASE_FACTOR, (unscaledEnd.y - unscaledStart.y) * RELEASE_FACTOR);
+                    if (launchVector.mag() > .5) {
+                        createParticlesAlongPath(unscaledStart.x, unscaledStart.y, launchVector);
+                        showMessage("Particles launched!");
+                    }
+                }
+            });
+
+            canvas.addEventListener('contextmenu', (e) => {
+                e.preventDefault();
+                if (isDragging) {
+                    isDragging = false;
+                    showMessage("Launch cancelled!");
+                } else {
+                    particles = [];
+                    showMessage("Particles cleared!");
+                }
+            });
+
+            canvas.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                if (e.deltaY < 0) {
+                    zoomLevel = Math.min(maxZoom, zoomLevel + zoomSpeed);
+                } else {
+                    zoomLevel = Math.max(minZoom, zoomLevel - zoomSpeed);
+                }
+                zoomBox.textContent = `Zoom: ${zoomLevel.toFixed(2)}x`;
+            });
+
+            canvas.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                const touch = e.touches[0];
+                isDragging = true;
+                startPos = { x: touch.clientX, y: touch.clientY };
+                endPos = { x: touch.clientX, y: touch.clientY };
+            });
+
+            canvas.addEventListener('touchmove', (e) => {
+                e.preventDefault();
+                if (isDragging) {
+                    const touch = e.touches[0];
+                    endPos = { x: touch.clientX, y: touch.clientY };
+                }
+            });
+
+            canvas.addEventListener('touchend', (e) => {
+                isDragging = false;
+                const unscaledStart = unscaleMouse(startPos.x, startPos.y);
+                const unscaledEnd = unscaleMouse(endPos.x, endPos.y);
+                const launchVector = new Vector((unscaledEnd.x - unscaledStart.x) * RELEASE_FACTOR, (unscaledEnd.y - unscaledStart.y) * RELEASE_FACTOR);
+                if (launchVector.mag() > .5) {
+                    createParticlesAlongPath(unscaledStart.x, unscaledStart.y, launchVector);
+                    showMessage("Particles launched!");
+                }
+            });
+
+            toggleBtn.addEventListener('click', () => {
+                infoBox.classList.toggle('hidden');
+                if (infoBox.classList.contains('hidden')) {
+                    toggleBtn.textContent = 'Show Instructions';
+                } else {
+                    toggleBtn.textContent = 'Hide Instructions';
+                }
+            });
+
+            controlBtn.addEventListener('click', () => {
+                controlsBox.classList.toggle('hidden');
+            });
+
+            applyBtn.addEventListener('click', () => {
+                const newCount = parseInt(particleCountInput.value);
+                const newMass = parseFloat(particleMassInput.value);
+                if (!isNaN(newCount) && newCount > 0) {
+                    PARTICLE_COUNT = newCount;
+                }
+                if (!isNaN(newMass) && newMass > 0) {
+                    PARTICLE_MASS = newMass;
+                }
+                controlsBox.classList.add('hidden');
+                showMessage(`Settings updated! Particles: ${PARTICLE_COUNT}, Mass: ${PARTICLE_MASS}`);
+            });
+        }
+
+        function getPredictedPath(startPosition, initialVelocity) {
+            const hypotheticalParticle = new Particle(startPosition.x, startPosition.y, initialVelocity.x, initialVelocity.y, PARTICLE_MASS);
+            const path = [];
+            const steps = 200;
+            
+            for (let i = 0; i < steps; i++) {
+                const bhForce = blackHole.attract(hypotheticalParticle);
+                if (!bhForce) break;
+                hypotheticalParticle.applyForce(bhForce);
+                hypotheticalParticle.update();
+                path.push(new Vector(hypotheticalParticle.position.x, hypotheticalParticle.position.y));
+            }
+            return path;
+        }
+
+        function createParticlesAlongPath(centerX, centerY, launchVector) {
+            const path = getPredictedPath(new Vector(centerX, centerY), launchVector);
+            const perpendicularOffsetMagnitude = 20;
+
+            for (let i = 0; i < PARTICLE_COUNT; i++) {
+                const pathIndex = Math.floor(Math.random() * path.length);
+                const pos = path[pathIndex];
+                
+                const hypotheticalParticle = new Particle(centerX, centerY, launchVector.x, launchVector.y, PARTICLE_MASS);
+                for(let k = 0; k <= pathIndex; k++) {
+                    const bhForce = blackHole.attract(hypotheticalParticle);
+                    if(bhForce) {
+                        hypotheticalParticle.applyForce(bhForce);
+                        hypotheticalParticle.update();
+                    }
+                }
+                const velocityAtPoint = hypotheticalParticle.velocity.normalize();
+                
+                const perpendicularVector = new Vector(-velocityAtPoint.y, velocityAtPoint.x);
+                const randomPerpendicularOffset = (Math.random() - 0.5) * perpendicularOffsetMagnitude;
+                const finalPosition = pos.add(perpendicularVector.mult(randomPerpendicularOffset));
+                
+                particles.push(new Particle(finalPosition.x, finalPosition.y, hypotheticalParticle.velocity.x, hypotheticalParticle.velocity.y, PARTICLE_MASS));
+            }
+        }
+
+        function animate() {
+            ctx.fillStyle = '#0d0d0d';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.save();
+            ctx.translate(canvas.width / 2, canvas.height / 2);
+            ctx.scale(zoomLevel, zoomLevel);
+            
+            const particlesToKeep = new Array(particles.length).fill(true);
+            const nextParticles = [];
+            
+            for (let i = particles.length - 1; i >= 0; i--) {
+                if (!particlesToKeep[i]) continue;
+                const p1 = particles[i];
+                
+                if (Math.abs(p1.position.x) > OFF_SCREEN_BOUNDARY || Math.abs(p1.position.y) > OFF_SCREEN_BOUNDARY) {
+                    particlesToKeep[i] = false;
+                    continue;
+                }
+                
+                const distToBH = blackHole.position.sub(p1.position).mag();
+                const totalRadius = blackHole.radius + p1.radius;
+
+                if (distToBH < totalRadius) {
+                    particlesToKeep[i] = false;
+                    continue;
+                }
+                
+                const tidalForceThreshold = (p1.mass * distToBH * distToBH * distToBH) / (p1.radius * p1.radius) * TIDAL_BREAKUP_FACTOR;
+                if (blackHole.mass > tidalForceThreshold && p1.mass > 1) {
+                    
+                    const newMass = TIDAL_SHEDDING_MASS;
+                    
+                    // Create a new fragment
+                    const newFragmentMomentum = p1.velocity.mult(TIDAL_SHEDDING_MASS);
+                    const positionOffset = blackHole.position.sub(p1.position).normalize().mult(p1.radius);
+
+                    nextParticles.push(new Particle(p1.position.x, p1.position.y, newFragmentMomentum.x + Math.random() * 2 - 1, newFragmentMomentum.y + Math.random() * 2 - 1, newMass));
+                    
+                    // Reduce the mass and momentum of the parent particle
+                    const originalParentMass = p1.mass;
+                    const newParentMass = p1.mass - newMass;
+                    const parentMomentum = p1.velocity.mult(originalParentMass).sub(newFragmentMomentum);
+                    p1.mass = newParentMass;
+                    p1.radius = Math.sqrt(p1.mass);
+                    if (p1.mass <= 1) {
+                        particlesToKeep[i] = false;
+                    }
+                    
+                    // Apply the black hole's force to the parent particle
+                    const bhForce = blackHole.attract(p1);
+                    if (bhForce) {
+                        p1.applyForce(bhForce);
+                    }
+                    
+                    continue;
+                }
+
+                for (let j = i - 1; j >= 0; j--) {
+                    if (!particlesToKeep[j]) continue;
+                    const p2 = particles[j];
+
+                    const distVec = p2.position.sub(p1.position);
+                    const distance = distVec.mag();
+                    const collisionDistance = p1.radius + p2.radius;
+
+                    if (distance < collisionDistance) {
+                        const m1 = p1.mass;
+                        const m2 = p2.mass;
+                        const v1 = p1.velocity;
+                        const v2 = p2.velocity;
+
+                        const smallerParticle = (m1 < m2) ? p1 : p2;
+                        const largerParticle = (m1 < m2) ? p2 : p1;
+
+                        const relativeVelocity = v1.sub(v2);
+                        const relativeVelocityMagnitude = relativeVelocity.mag();
+                        const escapeVelocitySquared = (2 * G_PARTICLE * largerParticle.mass) / collisionDistance;
+                        
+                        if (relativeVelocityMagnitude * relativeVelocityMagnitude < escapeVelocitySquared) {
+                            // Merge
+                            const newMass = m1 + m2;
+                            const newVel = v1.mult(m1).add(v2.mult(m2)).div(newMass);
+                            const newPos = p1.position.mult(m1).add(p2.position.mult(m2)).div(newMass);
+                            
+                            nextParticles.push(new Particle(newPos.x, newPos.y, newVel.x, newVel.y, newMass));
+                            
+                            particlesToKeep[i] = false;
+                            particlesToKeep[j] = false;
+                            break;
+                        } else {
+                            // Elastic bounce
+                            let normal = p2.position.sub(p1.position).normalize();
+                            let relativeVelocity = v1.sub(v2);
+                            let velocityOnNormal = relativeVelocity.dot(normal);
+                            
+                            let impulse = (1 + ELASTICITY) * velocityOnNormal / (1/m1 + 1/m2);
+                            
+                            p1.velocity = v1.sub(normal.mult(impulse / m1));
+                            p2.velocity = v2.add(normal.mult(impulse / m2));
+
+                            let overlap = collisionDistance - distance;
+                            let separationVector = normal.mult(overlap / (m1 + m2));
+                            p1.position = p1.position.sub(separationVector.mult(m2));
+                            p2.position = p2.position.add(separationVector.mult(m1));
+                        }
+                    } else if (distance < collisionDistance * 4) {
+                        const force = distVec.normalize().mult( (G_PARTICLE * p1.mass * p2.mass) / (distance * distance) );
+                        p1.applyForce(force);
+                        p2.applyForce(force.mult(-1));
+                    }
+                }
+            }
+            
+            const remainingParticles = [];
+            for(let i = 0; i < particles.length; i++) {
+                if(particlesToKeep[i]) {
+                    const p = particles[i];
+                    const bhForce = blackHole.attract(p);
+                    if (bhForce) {
+                        p.applyForce(bhForce);
+                    }
+                    p.update();
+                    p.draw(ctx);
+                    remainingParticles.push(p);
+                }
+            }
+            
+            particles = remainingParticles.concat(nextParticles);
+
+            blackHole.draw(ctx);
+
+            particleCountBox.innerText = particles.length;
+
+            if (isDragging) {
+                const unscaledStart = unscaleMouse(startPos.x, startPos.y);
+                const unscaledEnd = unscaleMouse(endPos.x, endPos.y);
+                const launchVector = new Vector((unscaledEnd.x - unscaledStart.x) * RELEASE_FACTOR, (unscaledEnd.y - unscaledStart.y) * RELEASE_FACTOR);
+                const path = getPredictedPath(unscaledStart, launchVector);
+
+                ctx.beginPath();
+                ctx.moveTo(unscaledStart.x, unscaledStart.y);
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+                ctx.lineWidth = 1 / zoomLevel;
+                for(let i = 0; i < path.length; i++) {
+                    ctx.lineTo(path[i].x, path[i].y);
+                }
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(unscaledStart.x, unscaledStart.y);
+                ctx.lineTo(unscaledEnd.x, unscaledEnd.y);
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+                ctx.lineWidth = 2 / zoomLevel;
+                ctx.stroke();
+            }
+
+            ctx.restore();
+
+            requestAnimationFrame(animate);
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
